@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/jm_shp1jmshp_0.js"></script>
+        <script src="data/XtrinetSites2026_1.js"></script>
+        <script src="data/USFSitesPh4Pt1_2.js"></script>
+        <script src="data/USFSitesPh3Pt1_3.js"></script>
+        <script src="data/USFSitesPh3Pt2_4.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[17.244502806577025,-78.95370410984569],[18.40546053148379,-76.65768362787395]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        function pop_jm_shp1jmshp_0(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="id" colspan="2"><strong>id</strong><br />' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="name" colspan="2"><strong>name</strong><br />' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="source" colspan="2"><strong>source</strong><br />' + (feature.properties['source'] !== null ? autolinker.link(String(feature.properties['source']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_jm_shp1jmshp_0_0() {
+            return {
+                pane: 'pane_jm_shp1jmshp_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_jm_shp1jmshp_0');
+        map.getPane('pane_jm_shp1jmshp_0').style.zIndex = 400;
+        map.getPane('pane_jm_shp1jmshp_0').style['mix-blend-mode'] = 'normal';
+        var layer_jm_shp1jmshp_0 = new L.geoJson(json_jm_shp1jmshp_0, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_jm_shp1jmshp_0',
+            layerName: 'layer_jm_shp1jmshp_0',
+            pane: 'pane_jm_shp1jmshp_0',
+            onEachFeature: pop_jm_shp1jmshp_0,
+            style: style_jm_shp1jmshp_0_0,
+        });
+        bounds_group.addLayer(layer_jm_shp1jmshp_0);
+        map.addLayer(layer_jm_shp1jmshp_0);
+        function pop_XtrinetSites2026_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="SITE NAME" colspan="2"><strong>SITE NAME</strong><br />' + (feature.properties['SITE NAME'] !== null ? autolinker.link(String(feature.properties['SITE NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Parish" colspan="2"><strong>Parish</strong><br />' + (feature.properties['Parish'] !== null ? autolinker.link(String(feature.properties['Parish']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Latitudes" colspan="2"><strong>Latitudes</strong><br />' + (feature.properties['Latitudes'] !== null ? autolinker.link(String(feature.properties['Latitudes']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Longitudes" colspan="2"><strong>Longitudes</strong><br />' + (feature.properties['Longitudes'] !== null ? autolinker.link(String(feature.properties['Longitudes']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Site Category" colspan="2"><strong>Site Category</strong><br />' + (feature.properties['Site Category'] !== null ? autolinker.link(String(feature.properties['Site Category']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Tower Type" colspan="2"><strong>Tower Type</strong><br />' + (feature.properties['Tower Type'] !== null ? autolinker.link(String(feature.properties['Tower Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Tower Height" colspan="2"><strong>Tower Height</strong><br />' + (feature.properties['Tower Height'] !== null ? autolinker.link(String(feature.properties['Tower Height']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Power Supply" colspan="2"><strong>Power Supply</strong><br />' + (feature.properties['Power Supply'] !== null ? autolinker.link(String(feature.properties['Power Supply']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Panel Size (Watts)" colspan="2"><strong>Panel Size (Watts)</strong><br />' + (feature.properties['Panel Size (Watts)'] !== null ? autolinker.link(String(feature.properties['Panel Size (Watts)']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Battery" colspan="2"><strong>Battery</strong><br />' + (feature.properties['Battery'] !== null ? autolinker.link(String(feature.properties['Battery']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Charge Controller (V)" colspan="2"><strong>Charge Controller (V)</strong><br />' + (feature.properties['Charge Controller (V)'] !== null ? autolinker.link(String(feature.properties['Charge Controller (V)']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Rectifier" colspan="2"><strong>Rectifier</strong><br />' + (feature.properties['Rectifier'] !== null ? autolinker.link(String(feature.properties['Rectifier']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Owner Name" colspan="2"><strong>Owner Name</strong><br />' + (feature.properties['Owner Name'] !== null ? autolinker.link(String(feature.properties['Owner Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Telephone" colspan="2"><strong>Telephone</strong><br />' + (feature.properties['Telephone'] !== null ? autolinker.link(String(feature.properties['Telephone']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Date" colspan="2"><strong>Date</strong><br />' + (feature.properties['Date'] !== null ? autolinker.link(String(feature.properties['Date']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Amount" colspan="2"><strong>Amount</strong><br />' + (feature.properties['Amount'] !== null ? autolinker.link(String(feature.properties['Amount']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Light/Mnth" colspan="2"><strong>Light/Mnth</strong><br />' + (feature.properties['Light/Mnth'] !== null ? autolinker.link(String(feature.properties['Light/Mnth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Free Internet" colspan="2"><strong>Free Internet</strong><br />' + (feature.properties['Free Internet'] !== null ? autolinker.link(String(feature.properties['Free Internet']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Terms" colspan="2"><strong>Terms</strong><br />' + (feature.properties['Terms'] !== null ? autolinker.link(String(feature.properties['Terms']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Payment1 Date" colspan="2"><strong>Payment1 Date</strong><br />' + (feature.properties['Payment1 Date'] !== null ? autolinker.link(String(feature.properties['Payment1 Date']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Payment Amt1" colspan="2"><strong>Payment Amt1</strong><br />' + (feature.properties['Payment Amt1'] !== null ? autolinker.link(String(feature.properties['Payment Amt1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Remarks1" colspan="2"><strong>Remarks1</strong><br />' + (feature.properties['Remarks1'] !== null ? autolinker.link(String(feature.properties['Remarks1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Payment2 Date" colspan="2"><strong>Payment2 Date</strong><br />' + (feature.properties['Payment2 Date'] !== null ? autolinker.link(String(feature.properties['Payment2 Date']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Payment Amt2" colspan="2"><strong>Payment Amt2</strong><br />' + (feature.properties['Payment Amt2'] !== null ? autolinker.link(String(feature.properties['Payment Amt2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Remarks2" colspan="2"><strong>Remarks2</strong><br />' + (feature.properties['Remarks2'] !== null ? autolinker.link(String(feature.properties['Remarks2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Site Image" colspan="2"><strong>Site Image</strong><br />' + (feature.properties['Site Image'] !== null ? autolinker.link(String(feature.properties['Site Image']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Antenna 1" colspan="2"><strong>Antenna 1</strong><br />' + (feature.properties['Antenna 1'] !== null ? autolinker.link(String(feature.properties['Antenna 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="MAC 1" colspan="2"><strong>MAC 1</strong><br />' + (feature.properties['MAC 1'] !== null ? autolinker.link(String(feature.properties['MAC 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Size 1" colspan="2"><strong>Size 1</strong><br />' + (feature.properties['Size 1'] !== null ? autolinker.link(String(feature.properties['Size 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Manufacturer1" colspan="2"><strong>Manufacturer1</strong><br />' + (feature.properties['Manufacturer1'] !== null ? autolinker.link(String(feature.properties['Manufacturer1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Antenna 2" colspan="2"><strong>Antenna 2</strong><br />' + (feature.properties['Antenna 2'] !== null ? autolinker.link(String(feature.properties['Antenna 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="MAC 2" colspan="2"><strong>MAC 2</strong><br />' + (feature.properties['MAC 2'] !== null ? autolinker.link(String(feature.properties['MAC 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Size 2" colspan="2"><strong>Size 2</strong><br />' + (feature.properties['Size 2'] !== null ? autolinker.link(String(feature.properties['Size 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Manufacturer2" colspan="2"><strong>Manufacturer2</strong><br />' + (feature.properties['Manufacturer2'] !== null ? autolinker.link(String(feature.properties['Manufacturer2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Antenna 3" colspan="2"><strong>Antenna 3</strong><br />' + (feature.properties['Antenna 3'] !== null ? autolinker.link(String(feature.properties['Antenna 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="MAC 3" colspan="2"><strong>MAC 3</strong><br />' + (feature.properties['MAC 3'] !== null ? autolinker.link(String(feature.properties['MAC 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Size 3" colspan="2"><strong>Size 3</strong><br />' + (feature.properties['Size 3'] !== null ? autolinker.link(String(feature.properties['Size 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Manufacturer3" colspan="2"><strong>Manufacturer3</strong><br />' + (feature.properties['Manufacturer3'] !== null ? autolinker.link(String(feature.properties['Manufacturer3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Antenna 4" colspan="2"><strong>Antenna 4</strong><br />' + (feature.properties['Antenna 4'] !== null ? autolinker.link(String(feature.properties['Antenna 4']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="MAC 4" colspan="2"><strong>MAC 4</strong><br />' + (feature.properties['MAC 4'] !== null ? autolinker.link(String(feature.properties['MAC 4']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Size 4" colspan="2"><strong>Size 4</strong><br />' + (feature.properties['Size 4'] !== null ? autolinker.link(String(feature.properties['Size 4']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Manufacturer4" colspan="2"><strong>Manufacturer4</strong><br />' + (feature.properties['Manufacturer4'] !== null ? autolinker.link(String(feature.properties['Manufacturer4']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP 1" colspan="2"><strong>AP 1</strong><br />' + (feature.properties['AP 1'] !== null ? autolinker.link(String(feature.properties['AP 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP MAC 1" colspan="2"><strong>AP MAC 1</strong><br />' + (feature.properties['AP MAC 1'] !== null ? autolinker.link(String(feature.properties['AP MAC 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Type 1" colspan="2"><strong>AP Type 1</strong><br />' + (feature.properties['AP Type 1'] !== null ? autolinker.link(String(feature.properties['AP Type 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Manufacturer 1" colspan="2"><strong>AP Manufacturer 1</strong><br />' + (feature.properties['AP Manufacturer 1'] !== null ? autolinker.link(String(feature.properties['AP Manufacturer 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP 2" colspan="2"><strong>AP 2</strong><br />' + (feature.properties['AP 2'] !== null ? autolinker.link(String(feature.properties['AP 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP MAC 2" colspan="2"><strong>AP MAC 2</strong><br />' + (feature.properties['AP MAC 2'] !== null ? autolinker.link(String(feature.properties['AP MAC 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Type 2" colspan="2"><strong>AP Type 2</strong><br />' + (feature.properties['AP Type 2'] !== null ? autolinker.link(String(feature.properties['AP Type 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Manufacturer 2" colspan="2"><strong>AP Manufacturer 2</strong><br />' + (feature.properties['AP Manufacturer 2'] !== null ? autolinker.link(String(feature.properties['AP Manufacturer 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP 3" colspan="2"><strong>AP 3</strong><br />' + (feature.properties['AP 3'] !== null ? autolinker.link(String(feature.properties['AP 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP MAC 3" colspan="2"><strong>AP MAC 3</strong><br />' + (feature.properties['AP MAC 3'] !== null ? autolinker.link(String(feature.properties['AP MAC 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Type 3" colspan="2"><strong>AP Type 3</strong><br />' + (feature.properties['AP Type 3'] !== null ? autolinker.link(String(feature.properties['AP Type 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="AP Manufacturer 3" colspan="2"><strong>AP Manufacturer 3</strong><br />' + (feature.properties['AP Manufacturer 3'] !== null ? autolinker.link(String(feature.properties['AP Manufacturer 3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch 1" colspan="2"><strong>Switch 1</strong><br />' + (feature.properties['Switch 1'] !== null ? autolinker.link(String(feature.properties['Switch 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch MAC 1" colspan="2"><strong>Switch MAC 1</strong><br />' + (feature.properties['Switch MAC 1'] !== null ? autolinker.link(String(feature.properties['Switch MAC 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch Type 1" colspan="2"><strong>Switch Type 1</strong><br />' + (feature.properties['Switch Type 1'] !== null ? autolinker.link(String(feature.properties['Switch Type 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch Manufacturer 1" colspan="2"><strong>Switch Manufacturer 1</strong><br />' + (feature.properties['Switch Manufacturer 1'] !== null ? autolinker.link(String(feature.properties['Switch Manufacturer 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch 2" colspan="2"><strong>Switch 2</strong><br />' + (feature.properties['Switch 2'] !== null ? autolinker.link(String(feature.properties['Switch 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch MAC 2" colspan="2"><strong>Switch MAC 2</strong><br />' + (feature.properties['Switch MAC 2'] !== null ? autolinker.link(String(feature.properties['Switch MAC 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch Type 2" colspan="2"><strong>Switch Type 2</strong><br />' + (feature.properties['Switch Type 2'] !== null ? autolinker.link(String(feature.properties['Switch Type 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Switch Manufacturer 2" colspan="2"><strong>Switch Manufacturer 2</strong><br />' + (feature.properties['Switch Manufacturer 2'] !== null ? autolinker.link(String(feature.properties['Switch Manufacturer 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router 1" colspan="2"><strong>Router 1</strong><br />' + (feature.properties['Router 1'] !== null ? autolinker.link(String(feature.properties['Router 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router 1 Ports" colspan="2"><strong>Router 1 Ports</strong><br />' + (feature.properties['Router 1 Ports'] !== null ? autolinker.link(String(feature.properties['Router 1 Ports']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router MAC 1" colspan="2"><strong>Router MAC 1</strong><br />' + (feature.properties['Router MAC 1'] !== null ? autolinker.link(String(feature.properties['Router MAC 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router Type 1" colspan="2"><strong>Router Type 1</strong><br />' + (feature.properties['Router Type 1'] !== null ? autolinker.link(String(feature.properties['Router Type 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router Manufacturer 1" colspan="2"><strong>Router Manufacturer 1</strong><br />' + (feature.properties['Router Manufacturer 1'] !== null ? autolinker.link(String(feature.properties['Router Manufacturer 1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router 2" colspan="2"><strong>Router 2</strong><br />' + (feature.properties['Router 2'] !== null ? autolinker.link(String(feature.properties['Router 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router 2 Ports" colspan="2"><strong>Router 2 Ports</strong><br />' + (feature.properties['Router 2 Ports'] !== null ? autolinker.link(String(feature.properties['Router 2 Ports']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router MAC 2" colspan="2"><strong>Router MAC 2</strong><br />' + (feature.properties['Router MAC 2'] !== null ? autolinker.link(String(feature.properties['Router MAC 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router Type 2" colspan="2"><strong>Router Type 2</strong><br />' + (feature.properties['Router Type 2'] !== null ? autolinker.link(String(feature.properties['Router Type 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Router Manufacturer 2" colspan="2"><strong>Router Manufacturer 2</strong><br />' + (feature.properties['Router Manufacturer 2'] !== null ? autolinker.link(String(feature.properties['Router Manufacturer 2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Site Type" colspan="2"><strong>Site Type</strong><br />' + (feature.properties['Site Type'] !== null ? autolinker.link(String(feature.properties['Site Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Status" colspan="2"><strong>Status</strong><br />' + (feature.properties['Status'] !== null ? autolinker.link(String(feature.properties['Status']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_XtrinetSites2026_1_0() {
+            return {
+                pane: 'pane_XtrinetSites2026_1',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(51,160,44,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_XtrinetSites2026_1');
+        map.getPane('pane_XtrinetSites2026_1').style.zIndex = 401;
+        map.getPane('pane_XtrinetSites2026_1').style['mix-blend-mode'] = 'normal';
+        var layer_XtrinetSites2026_1 = new L.geoJson(json_XtrinetSites2026_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_XtrinetSites2026_1',
+            layerName: 'layer_XtrinetSites2026_1',
+            pane: 'pane_XtrinetSites2026_1',
+            onEachFeature: pop_XtrinetSites2026_1,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_XtrinetSites2026_1_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_XtrinetSites2026_1);
+        map.addLayer(layer_XtrinetSites2026_1);
+        function pop_USFSitesPh4Pt1_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="Site name" colspan="2"><strong>Site name</strong><br />' + (feature.properties['Site name'] !== null ? autolinker.link(String(feature.properties['Site name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="GPS Coordinates - Latitude" colspan="2"><strong>GPS Coordinates - Latitude</strong><br />' + (feature.properties['GPS Coordinates - Latitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Latitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="GPS Coordinates - Longitude" colspan="2"><strong>GPS Coordinates - Longitude</strong><br />' + (feature.properties['GPS Coordinates - Longitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Longitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_USFSitesPh4Pt1_2_0() {
+            return {
+                pane: 'pane_USFSitesPh4Pt1_2',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_USFSitesPh4Pt1_2');
+        map.getPane('pane_USFSitesPh4Pt1_2').style.zIndex = 402;
+        map.getPane('pane_USFSitesPh4Pt1_2').style['mix-blend-mode'] = 'normal';
+        var layer_USFSitesPh4Pt1_2 = new L.geoJson(json_USFSitesPh4Pt1_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_USFSitesPh4Pt1_2',
+            layerName: 'layer_USFSitesPh4Pt1_2',
+            pane: 'pane_USFSitesPh4Pt1_2',
+            onEachFeature: pop_USFSitesPh4Pt1_2,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_USFSitesPh4Pt1_2_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_USFSitesPh4Pt1_2);
+        map.addLayer(layer_USFSitesPh4Pt1_2);
+        function pop_USFSitesPh3Pt1_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['#'] !== null ? autolinker.link(String(feature.properties['#']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Project Site'] !== null ? autolinker.link(String(feature.properties['Project Site']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['GPS Coordinates - Latitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Latitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['GPS Coordinates - Longitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Longitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['DIA'] !== null ? autolinker.link(String(feature.properties['DIA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_USFSitesPh3Pt1_3_0() {
+            return {
+                pane: 'pane_USFSitesPh3Pt1_3',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(227,26,28,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_USFSitesPh3Pt1_3');
+        map.getPane('pane_USFSitesPh3Pt1_3').style.zIndex = 403;
+        map.getPane('pane_USFSitesPh3Pt1_3').style['mix-blend-mode'] = 'normal';
+        var layer_USFSitesPh3Pt1_3 = new L.geoJson(json_USFSitesPh3Pt1_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_USFSitesPh3Pt1_3',
+            layerName: 'layer_USFSitesPh3Pt1_3',
+            pane: 'pane_USFSitesPh3Pt1_3',
+            onEachFeature: pop_USFSitesPh3Pt1_3,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_USFSitesPh3Pt1_3_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_USFSitesPh3Pt1_3);
+        map.addLayer(layer_USFSitesPh3Pt1_3);
+        function pop_USFSitesPh3Pt2_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="#" colspan="2"><strong>#</strong><br />' + (feature.properties['#'] !== null ? autolinker.link(String(feature.properties['#']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="Project Site" colspan="2"><strong>Project Site</strong><br />' + (feature.properties['Project Site'] !== null ? autolinker.link(String(feature.properties['Project Site']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="GPS Coordinates - Latitude" colspan="2"><strong>GPS Coordinates - Latitude</strong><br />' + (feature.properties['GPS Coordinates - Latitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Latitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="GPS Coordinates - Longitude" colspan="2"><strong>GPS Coordinates - Longitude</strong><br />' + (feature.properties['GPS Coordinates - Longitude'] !== null ? autolinker.link(String(feature.properties['GPS Coordinates - Longitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="DIA" colspan="2"><strong>DIA</strong><br />' + (feature.properties['DIA'] !== null ? autolinker.link(String(feature.properties['DIA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_USFSitesPh3Pt2_4_0() {
+            return {
+                pane: 'pane_USFSitesPh3Pt2_4',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(9,5,5,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_USFSitesPh3Pt2_4');
+        map.getPane('pane_USFSitesPh3Pt2_4').style.zIndex = 404;
+        map.getPane('pane_USFSitesPh3Pt2_4').style['mix-blend-mode'] = 'normal';
+        var layer_USFSitesPh3Pt2_4 = new L.geoJson(json_USFSitesPh3Pt2_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_USFSitesPh3Pt2_4',
+            layerName: 'layer_USFSitesPh3Pt2_4',
+            pane: 'pane_USFSitesPh3Pt2_4',
+            onEachFeature: pop_USFSitesPh3Pt2_4,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_USFSitesPh3Pt2_4_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_USFSitesPh3Pt2_4);
+        map.addLayer(layer_USFSitesPh3Pt2_4);
+        const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "France BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim OSM"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Create the new button element
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Insert the button at the beginning of the search control
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: '<img src="legend/USFSitesPh3Pt2_4.png" /> USF Sites Ph3 Pt2', layer: layer_USFSitesPh3Pt2_4},
+            {label: '<img src="legend/USFSitesPh3Pt1_3.png" /> USF Sites Ph3 Pt1', layer: layer_USFSitesPh3Pt1_3},
+            {label: '<img src="legend/USFSitesPh4Pt1_2.png" /> USF Sites Ph4 Pt1', layer: layer_USFSitesPh4Pt1_2},
+            {label: '<img src="legend/XtrinetSites2026_1.png" /> Xtrinet Sites 2026', layer: layer_XtrinetSites2026_1},
+            {label: '<img src="legend/jm_shp1jmshp_0.png" /> jm_shp(1) — jm.shp', layer: layer_jm_shp1jmshp_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        var i = 0;
+        layer_XtrinetSites2026_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['SITE NAME'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['SITE NAME']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_XtrinetSites2026_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_USFSitesPh4Pt1_2.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Site name'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['Site name']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_USFSitesPh4Pt1_2'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_USFSitesPh3Pt1_3.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Project Site'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['Project Site']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_USFSitesPh3Pt1_3'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_USFSitesPh3Pt2_4.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Project Site'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['Project Site']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_USFSitesPh3Pt2_4'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        resetLabels([layer_XtrinetSites2026_1,layer_USFSitesPh4Pt1_2,layer_USFSitesPh3Pt1_3,layer_USFSitesPh3Pt2_4]);
+        map.on("zoomend", function(){
+            resetLabels([layer_XtrinetSites2026_1,layer_USFSitesPh4Pt1_2,layer_USFSitesPh3Pt1_3,layer_USFSitesPh3Pt2_4]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_XtrinetSites2026_1,layer_USFSitesPh4Pt1_2,layer_USFSitesPh3Pt1_3,layer_USFSitesPh3Pt2_4]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_XtrinetSites2026_1,layer_USFSitesPh4Pt1_2,layer_USFSitesPh3Pt1_3,layer_USFSitesPh3Pt2_4]);
+        });
+        </script>        
+    </body>
+</html>
